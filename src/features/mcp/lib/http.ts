@@ -7,8 +7,9 @@
  * route has switched off, and re-encodes the body before the SDK sees it. The
  * SDK's own web-standard transport takes a `Request` and returns a `Response`
  * directly, which is all a Next route handler needs — so the route now calls
- * it and the dependency is gone. `scripts/golden/mcp-http.json` is the proof
- * that no byte a client parses moved.
+ * it and the dependency is gone. `scripts/golden/mcp-http.json` pins what a
+ * client receives; the few deliberate differences from `mcp-handler` are
+ * explained in the comments on their cases in `scripts/mcp-http-check.mjs`.
  *
  * Stateless (`sessionIdGenerator: undefined`): the SDK refuses a second
  * request on the same transport in that mode, which is why a transport is
@@ -42,8 +43,10 @@ export function methodNotAllowed(): Response {
 
 /**
  * Answers one MCP POST. The server and transport are closed once the response
- * has been fully read (or the client walks away), never before: the SSE body is
- * written AFTER `handleRequest` resolves, so closing on return would cut it.
+ * body has been fully read or its stream is cancelled, never before: the SSE
+ * body is written AFTER `handleRequest` resolves, so closing on return would
+ * cut it. A client that disconnects before this function returns cancels
+ * nothing; the abandoned stream is garbage collected, which is harmless.
  */
 export async function handleMcpPost(
   req: Request,
@@ -72,8 +75,8 @@ export async function handleMcpPost(
     return response;
   }
 
-  /* `pipeTo` forwards a client cancel upstream and settles on either end, so
-     `release` runs on completion and on abort alike. */
+  /* `pipeTo` settles when the body completes or the returned stream is
+     cancelled, and `release` runs on either. */
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   void response.body.pipeTo(writable).then(release, release);
   return new Response(readable, {

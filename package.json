@@ -2,7 +2,7 @@
   "name": "arch-lab",
   "version": "2.0.0",
   "private": true,
-  "description": "Architecture diagrams as plain text — C4 models and UML-style sequence diagrams, written in a small text format and rendered live in the browser.",
+  "description": "Architecture diagrams as plain text \u2014 C4 models and UML-style sequence diagrams, written in a small text format and rendered live in the browser.",
   "keywords": [
     "architecture",
     "diagrams",

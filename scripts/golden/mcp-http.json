@@ -199,6 +199,13 @@
     },
     "body": ""
   },
+  "HEAD": {
+    "status": 405,
+    "headers": {
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch"
+    },
+    "body": ""
+  },
   "POST invalid JSON": {
     "status": 400,
     "headers": {

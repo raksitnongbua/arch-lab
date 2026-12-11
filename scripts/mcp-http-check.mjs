@@ -245,6 +245,15 @@ const CASES = [
     headers: SESSION_HEADERS,
   },
   {
+    /* Next routes HEAD to the exported GET. It used to hang until
+       `maxDuration` (`mcp-handler` never answered it); it is now the same
+       immediate 405 as GET, with no body. A regression to hanging surfaces
+       as `noResponseWithinMs`. */
+    name: "HEAD",
+    method: "HEAD",
+    headers: { accept: "text/event-stream" },
+  },
+  {
     name: "POST invalid JSON",
     method: "POST",
     headers: SESSION_HEADERS,
@@ -252,8 +261,7 @@ const CASES = [
        the route never answered: `mcp-handler` dropped the SDK's rejection and
        the client waited out `maxDuration`. The SDK transport answers it, and a
        regression to hanging would surface here as `noResponseWithinMs` at the
-       ordinary ceiling. This is the ONLY recorded change of the move off
-       `mcp-handler`. */
+       ordinary ceiling. */
     body: '{"jsonrpc": "2.0", "id": 1, "method": ',
   },
   {
