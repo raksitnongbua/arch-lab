@@ -56,6 +56,10 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - **The sample diagrams menu closes when you click or tab away from it**, or
   press Escape, like the playground's other menus. It used to stay open until
   you picked a sample or pressed its button again.
+- **The MCP endpoint answers malformed JSON with a 400 instead of hanging.** A
+  POST whose body was not valid JSON used to get no response until the
+  function timed out; it now returns the standard JSON-RPC `-32700` parse
+  error straight away.
 
 - **`direction=fit` — let the diagram choose its own shape.** A third value
   beside `tb` and `lr`, on a diagram's line or in the file header. It names no

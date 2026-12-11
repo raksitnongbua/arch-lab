@@ -11,6 +11,7 @@
  */
 
 export { registerArchLabMcp } from "./server";
+export { handleMcpPost, methodNotAllowed } from "./lib/http";
 export { MAX_SOURCE_CHARS } from "./lib/limits";
 export { publicOrigin, DEFAULT_PUBLIC_ORIGIN } from "./lib/origin";
 export { syntaxReferenceMarkdown } from "./content/syntax-sections";
