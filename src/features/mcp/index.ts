@@ -11,6 +11,7 @@
  */
 
 export { registerArchLabMcp } from "./server";
+export { serveCachedListings } from "./lib/listing";
 export { MAX_SOURCE_CHARS } from "./lib/limits";
 export { publicOrigin, DEFAULT_PUBLIC_ORIGIN } from "./lib/origin";
 export { syntaxReferenceMarkdown } from "./content/syntax-sections";
