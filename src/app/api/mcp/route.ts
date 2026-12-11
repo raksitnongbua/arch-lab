@@ -21,7 +21,7 @@
 
 import { createMcpHandler } from "mcp-handler";
 
-import { registerArchLabMcp, serveCachedListings } from "@/features/mcp";
+import { registerArchLabMcp } from "@/features/mcp";
 import {
   DOCUMENT_KIND_COUNT,
   notationSentenceList,
@@ -45,12 +45,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const handler = createMcpHandler(
-  (server) => {
-    registerArchLabMcp(server);
-    // After registration, so these overrides replace the SDK's list handlers
-    // rather than being replaced by them. See `lib/listing.ts`.
-    serveCachedListings(server);
-  },
+  registerArchLabMcp,
   {
     serverInfo: { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     instructions:

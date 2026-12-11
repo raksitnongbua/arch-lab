@@ -125,7 +125,7 @@
     "check:client-boundary": "node scripts/client-boundary-check.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "1.30.0",
     "@xyflow/react": "^12.11.2",
     "clsx": "^2.1.1",
     "gsap": "^3.15.0",

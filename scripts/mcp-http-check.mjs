@@ -59,6 +59,8 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { MAX_SOURCE_CHARS } from "../src/features/mcp/lib/limits.ts";
+
 const ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 const GOLDEN = path.join(ROOT, "scripts", "golden", "mcp-http.json");
 const UPDATE = process.argv.includes("--update");
@@ -68,17 +70,15 @@ const FIXED_ORIGIN = "https://golden.example.test";
 
 const VOLATILE_HEADERS = new Set(["date", "connection", "keep-alive"]);
 
-/** Longer than any honest response; a hang is recorded as a result, not waited out. */
-const REQUEST_TIMEOUT_MS = 3_000;
+/** Ceiling for a response that should arrive; a slow server fails the check. */
+const RESPONSE_TIMEOUT_MS = 20_000;
 
-/** Must match `MAX_SOURCE_CHARS` (256_000); read from the file, not retyped. */
-const MAX_SOURCE_CHARS = Number(
-  /MAX_SOURCE_CHARS = ([\d_]+)/
-    .exec(
-      readFileSync(path.join(ROOT, "src/features/mcp/lib/limits.ts"), "utf8"),
-    )?.[1]
-    .replaceAll("_", ""),
-);
+/**
+ * How long a request the route is known never to answer is given. That is
+ * invalid JSON today (`mcp-handler` drops the rejection), and the wait IS the
+ * recorded result, so it is kept short and separate from the ceiling above.
+ */
+const NO_RESPONSE_TIMEOUT_MS = 3_000;
 
 /* ----------------------------------------------------------------------- */
 /* Fixtures                                                                 */
@@ -207,6 +207,40 @@ const CASES = [
     headers: SESSION_HEADERS,
     body: json(call(11, "choose_notation", {})),
   },
+  // Repeats of the list calls AFTER other traffic, and the two inputs that
+  // could make a cached answer differ from a computed one. A per-instance list
+  // cache serves the first request from the SDK and the rest from memory, so
+  // only a second request proves the cached copy is the same bytes.
+  {
+    name: "tools/list again",
+    method: "POST",
+    headers: SESSION_HEADERS,
+    body: json(rpc(19, "tools/list")),
+  },
+  {
+    name: "prompts/list again",
+    method: "POST",
+    headers: SESSION_HEADERS,
+    body: json(rpc(20, "prompts/list")),
+  },
+  {
+    name: "resources/list again",
+    method: "POST",
+    headers: SESSION_HEADERS,
+    body: json(rpc(21, "resources/list")),
+  },
+  {
+    name: "tools/list with params.cursor",
+    method: "POST",
+    headers: SESSION_HEADERS,
+    body: json(rpc(22, "tools/list", { cursor: "x" })),
+  },
+  {
+    name: "tools/list with params._meta",
+    method: "POST",
+    headers: SESSION_HEADERS,
+    body: json(rpc(23, "tools/list", { _meta: { progressToken: "golden" } })),
+  },
   {
     name: "GET",
     method: "GET",
@@ -222,6 +256,7 @@ const CASES = [
     method: "POST",
     headers: SESSION_HEADERS,
     body: '{"jsonrpc": "2.0", "id": 1, "method": ',
+    expectNoResponse: true,
   },
   {
     name: "POST text/plain body",
@@ -290,6 +325,14 @@ function assertBuildIsFresh() {
     }
   };
   walk(path.join(ROOT, "src"));
+  // Not under `src/` but still part of what the build compiled: a dependency
+  // pin or a Next config change alters the served bytes just as source does.
+  for (const file of readdirSync(ROOT)) {
+    if (/^(package\.json|pnpm-lock\.yaml|next\.config\..+)$/.test(file)) {
+      const mtime = statSync(path.join(ROOT, file)).mtimeMs;
+      if (mtime > newest.mtime) newest = { file: path.join(ROOT, file), mtime };
+    }
+  }
   if (newest.mtime > builtAt) {
     throw new Error(
       `The production build is older than ${path.relative(ROOT, newest.file)}. ` +
@@ -391,14 +434,17 @@ function send(port, testCase) {
       },
     );
     // A request the route never answers is itself behaviour worth pinning.
-    req.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    const timeoutMs = testCase.expectNoResponse
+      ? NO_RESPONSE_TIMEOUT_MS
+      : RESPONSE_TIMEOUT_MS;
+    req.setTimeout(timeoutMs, () => {
       req.destroy();
-      resolve({ noResponseWithinMs: REQUEST_TIMEOUT_MS });
+      resolve({ noResponseWithinMs: timeoutMs });
     });
-    req.on("error", (error) => {
-      if (error.code !== "ECONNRESET")
-        resolve({ error: String(error.code ?? error) });
-    });
+    // Always resolves: a crashed server must fail the check, not hang it. The
+    // reset our own `destroy()` causes arrives after the timeout resolved, so
+    // the second `resolve` is a no-op.
+    req.on("error", (error) => resolve({ error: String(error.code ?? error) }));
     req.end(body);
   });
 }
