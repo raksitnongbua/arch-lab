@@ -22,7 +22,7 @@
  *     link (fixed origin), notation chooser — because the server wiring, not
  *     the tool, is what an optimisation touches;
  *   - GET and DELETE, which never reach the MCP SDK: GET is answered by
- *     `mcp-handler` (405, no Content-Type, no Allow) and DELETE by Next itself
+ *     the route (405, no Content-Type, no Allow) and DELETE by Next itself
  *     because the route exports no DELETE. Both are recorded as actually sent;
  *   - the unhappy paths a client can reach: invalid JSON, a non-JSON body, a
  *     bad or missing Accept, an unknown `Mcp-Protocol-Version`, an oversize
@@ -72,13 +72,6 @@ const VOLATILE_HEADERS = new Set(["date", "connection", "keep-alive"]);
 
 /** Ceiling for a response that should arrive; a slow server fails the check. */
 const RESPONSE_TIMEOUT_MS = 20_000;
-
-/**
- * How long a request the route is known never to answer is given. That is
- * invalid JSON today (`mcp-handler` drops the rejection), and the wait IS the
- * recorded result, so it is kept short and separate from the ceiling above.
- */
-const NO_RESPONSE_TIMEOUT_MS = 3_000;
 
 /* ----------------------------------------------------------------------- */
 /* Fixtures                                                                 */
@@ -252,11 +245,24 @@ const CASES = [
     headers: SESSION_HEADERS,
   },
   {
+    /* Next routes HEAD to the exported GET. It used to hang until
+       `maxDuration` (`mcp-handler` never answered it); it is now the same
+       immediate 405 as GET, with no body. A regression to hanging surfaces
+       as `noResponseWithinMs`. */
+    name: "HEAD",
+    method: "HEAD",
+    headers: { accept: "text/event-stream" },
+  },
+  {
     name: "POST invalid JSON",
     method: "POST",
     headers: SESSION_HEADERS,
+    /* WHY IT IS RECORDED AS A 400 WITH -32700. This used to be the one case
+       the route never answered: `mcp-handler` dropped the SDK's rejection and
+       the client waited out `maxDuration`. The SDK transport answers it, and a
+       regression to hanging would surface here as `noResponseWithinMs` at the
+       ordinary ceiling. */
     body: '{"jsonrpc": "2.0", "id": 1, "method": ',
-    expectNoResponse: true,
   },
   {
     name: "POST text/plain body",
@@ -433,13 +439,9 @@ function send(port, testCase) {
         res.on("error", (error) => resolve({ error: String(error) }));
       },
     );
-    // A request the route never answers is itself behaviour worth pinning.
-    const timeoutMs = testCase.expectNoResponse
-      ? NO_RESPONSE_TIMEOUT_MS
-      : RESPONSE_TIMEOUT_MS;
-    req.setTimeout(timeoutMs, () => {
+    req.setTimeout(RESPONSE_TIMEOUT_MS, () => {
       req.destroy();
-      resolve({ noResponseWithinMs: timeoutMs });
+      resolve({ noResponseWithinMs: RESPONSE_TIMEOUT_MS });
     });
     // Always resolves: a crashed server must fail the check, not hang it. The
     // reset our own `destroy()` causes arrives after the timeout resolved, so

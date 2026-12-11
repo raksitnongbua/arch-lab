@@ -2,9 +2,9 @@
  * Registration: the catalogue in `./catalog.ts` wired to the implementations
  * in `./tools/*`.
  *
- * This and `./lib/listing.ts` are the only modules in the feature that touch
- * the MCP SDK (the latter reads the list handlers this registers; see its
- * header). Everything
+ * This, `./lib/listing.ts` and `./lib/http.ts` are the only modules in the
+ * feature that touch the MCP SDK (listing reads the list handlers this
+ * registers; http builds the server and transport per request). Everything
  * the tools call is a pure function of its arguments returning text — no state, no
  * storage, no session affinity — which is what lets the endpoint run stateless
  * on serverless infrastructure and makes every tool directly unit-testable
@@ -35,7 +35,6 @@ import { convertModel, formatModel } from "./tools/convert";
 import { describeModel } from "./tools/describe";
 import { getExampleModel, listExampleModels } from "./tools/examples";
 import { formatFlowchart, validateFlowchart } from "./tools/flowchart";
-import { listIcons } from "./tools/icons";
 import { formatSequence, validateSequence } from "./tools/sequence";
 import { formatUseCase, validateUseCase } from "./tools/usecase";
 import { formatEr, validateEr } from "./tools/er";
@@ -462,7 +461,15 @@ export function registerArchLabMcp(server: McpServer): void {
           .describe(argDoc("list_icons", "category")),
       },
     },
-    ({ query, category }) => listIcons(query, category),
+    /* Loaded on first call: `tools/icons` reaches the editor's icon registry,
+       which pulls in lucide-react and every product mark — the single biggest
+       thing a cold start would otherwise parse for a tool most sessions never
+       call. The input schema above needs only the category names, which live
+       in a module with no imports. */
+    async ({ query, category }) => {
+      const { listIcons } = await import("./tools/icons");
+      return listIcons(query, category);
+    },
   );
 
   /* ---- examples ---------------------------------------------------------- */

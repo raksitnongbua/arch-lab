@@ -199,8 +199,21 @@
     },
     "body": ""
   },
+  "HEAD": {
+    "status": 405,
+    "headers": {
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch"
+    },
+    "body": ""
+  },
   "POST invalid JSON": {
-    "noResponseWithinMs": 3000
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "transfer-encoding": "chunked",
+      "vary": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch"
+    },
+    "body": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32700,\"message\":\"Parse error: Invalid JSON\"},\"id\":null}"
   },
   "POST text/plain body": {
     "status": 415,

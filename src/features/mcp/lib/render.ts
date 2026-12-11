@@ -484,8 +484,8 @@ export function renderAdvisories(
  * `Server.elicitInput()`. It cannot be used here, and the reason is structural
  * rather than a matter of taste:
  *
- *   - `mcp-handler` builds a fresh transport and a fresh `McpServer` PER POST
- *     with `sessionIdGenerator: undefined` (`app/api/mcp/route.ts`), which is
+ *   - `handleMcpPost` builds a fresh transport and a fresh `McpServer` PER POST
+ *     with `sessionIdGenerator: undefined` (`features/mcp/lib/http.ts`), which is
  *     what makes the serverless deployment correct.
  *   - `elicitInput` opens with
  *     `assertCapabilityForMethod("elicitation/create")`, which throws

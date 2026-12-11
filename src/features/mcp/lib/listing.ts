@@ -2,7 +2,7 @@
  * Per-instance cache for the three MCP list calls: `tools/list`,
  * `prompts/list` and `resources/list`.
  *
- * WHY. The route is stateless, so `mcp-handler` builds a fresh `McpServer` and
+ * WHY. The route is stateless, so `handleMcpPost` builds a fresh `McpServer` and
  * re-registers everything on every POST. The SDK's own `tools/list` handler
  * then converts every tool's zod schema to JSON Schema again, for an answer
  * that depends on nothing but the catalogue compiled into the bundle. That
@@ -26,10 +26,9 @@
  * are read from the protocol's private `_requestHandlers` map. That is a
  * coupling to SDK internals, deliberate and narrow, so the SDK is pinned to an
  * exact version in `package.json`. If a future SDK renames the field, this
- * DEGRADES rather than throws: a throw inside `initializeServer` is an
- * un-awaited rejection in `mcp-handler`, which would leave every POST hanging
- * until `maxDuration`. Instead the method keeps the SDK's own handler (correct,
- * just uncached) and one `console.error` per instance says why. The transcript
+ * DEGRADES rather than throws: a throw inside `registerArchLabMcp` would fail
+ * every POST. Instead the method keeps the SDK's own handler (correct, just
+ * uncached) and one `console.error` per instance says why. The transcript
  * check cannot see that (output is identical), which is why the log exists.
  *
  * DEV CAVEAT, observed: under `next dev` the cache survives a hot reload of the

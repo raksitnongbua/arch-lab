@@ -70,13 +70,13 @@ accept it too". Nothing here can drift from the app.
 protocol dependency, which is what lets `scripts/mcp-check.mjs` exercise all of
 them without booting a server.
 
-**Stateless.** No sessions, no Redis, SSE disabled. Every call is a pure
+**Stateless.** No sessions, no Redis, no standalone SSE stream. Every call is a pure
 function of its arguments, which is what makes serverless deployment correct
 rather than merely convenient.
 
 **A question travels as a RESULT, never over the protocol.** MCP has
 `elicitation/create` and the SDK ships `Server.elicitInput()`, and neither can
-be used here: `mcp-handler` builds a fresh `McpServer` per POST, `elicitInput`
+be used here: `handleMcpPost` (`lib/http.ts`) builds a fresh `McpServer` per POST, `elicitInput`
 throws `Client does not support elicitation` unless `initialize` populated
 `_clientCapabilities`, and the human's answer would arrive on a different
 instance anyway. Sampling fails identically. Both need a session, which the
