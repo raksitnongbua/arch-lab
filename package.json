@@ -101,6 +101,7 @@
     "check:viewer-labels": "node scripts/viewer-label-check.mjs",
     "check:connector-density": "node scripts/connector-density-check.mjs",
     "check:orthogonal-route": "node scripts/orthogonal-route-check.mjs",
+    "check:mcp-http": "node scripts/mcp-http-check.mjs",
     "check:mcp-motion": "node scripts/mcp-motion-check.mjs",
     "check:icon-embed": "node scripts/icon-embed-check.mjs",
     "check:icon-contrast": "node scripts/icon-contrast-check.mjs",
@@ -124,7 +125,7 @@
     "check:client-boundary": "node scripts/client-boundary-check.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@modelcontextprotocol/sdk": "1.30.0",
     "@xyflow/react": "^12.11.2",
     "clsx": "^2.1.1",
     "gsap": "^3.15.0",

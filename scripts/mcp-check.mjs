@@ -383,6 +383,18 @@ function recordRegistrations() {
   const resources = [];
   const prompts = [];
   const stub = {
+    // Just enough of `server.server` for `serveCachedListings`, which
+    // `registerArchLabMcp` calls last: the handler table it reads and the
+    // setter it overrides through. Real behaviour is `check:mcp-http`'s.
+    server: {
+      _requestHandlers: new Map(
+        ["tools/list", "prompts/list", "resources/list"].map((method) => [
+          method,
+          async () => ({}),
+        ]),
+      ),
+      setRequestHandler() {},
+    },
     registerTool(name, config, handler) {
       assert.equal(typeof name, "string");
       assert.ok(

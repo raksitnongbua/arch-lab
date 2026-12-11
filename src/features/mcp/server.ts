@@ -2,8 +2,10 @@
  * Registration: the catalogue in `./catalog.ts` wired to the implementations
  * in `./tools/*`.
  *
- * This is the ONLY module in the feature that touches the MCP SDK. Everything
- * it calls is a pure function of its arguments returning text — no state, no
+ * This and `./lib/listing.ts` are the only modules in the feature that touch
+ * the MCP SDK (the latter reads the list handlers this registers; see its
+ * header). Everything
+ * the tools call is a pure function of its arguments returning text — no state, no
  * storage, no session affinity — which is what lets the endpoint run stateless
  * on serverless infrastructure and makes every tool directly unit-testable
  * without a protocol in the way.
@@ -27,6 +29,7 @@ import {
   MCP_TOOLS,
   type McpToolDoc,
 } from "./catalog";
+import { serveCachedListings } from "./lib/listing";
 import { syntaxReferenceMarkdown } from "./content/syntax-sections";
 import { convertModel, formatModel } from "./tools/convert";
 import { describeModel } from "./tools/describe";
@@ -513,6 +516,10 @@ export function registerArchLabMcp(server: McpServer): void {
 
   registerResources(server);
   registerPrompts(server);
+
+  // Last, so these overrides replace the SDK's list handlers rather than being
+  // replaced by them.
+  serveCachedListings(server);
 }
 
 /* -------------------------------------------------------------------------- */
